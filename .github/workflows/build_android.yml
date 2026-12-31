@@ -1,0 +1,56 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Godot 4.3 & Export Templates
+        run: |
+          GODOT_VER="4.3-stable"
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_linux.x86_64.zip"
+          unzip -q "Godot_v${GODOT_VER}_linux.x86_64.zip"
+          mv "Godot_v${GODOT_VER}_linux.x86_64" /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+
+          mkdir -p ~/.local/share/godot/templates/4.3.stable
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VER}_export_templates.tpz" -d /tmp/templates
+          mv /tmp/templates/templates/* ~/.local/share/godot/templates/4.3.stable/
+
+      - name: Create minimal export_presets.cfg if missing
+        run: |
+          if [ ! -f export_presets.cfg ]; then
+            cat << 'EOF' > export_presets.cfg
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          export_path="build/bermuda_archive_3d.apk"
+          [preset.0.options]
+          package/unique_name="org.bermuda.archive3d"
+          architectures/arm64-v8a=true
+          architectures/armeabi-v7a=false
+          EOF
+          fi
+
+      - name: Export APK
+        run: |
+          mkdir -p build
+          godot --headless --export-debug "Android" build/bermuda_archive_3d.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bermuda-archive-3d-apk
+          path: build/bermuda_archive_3d.apk
