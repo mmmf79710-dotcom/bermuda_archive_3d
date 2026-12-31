@@ -61,10 +61,29 @@ jobs:
       - name: Export APK
         run: |
           mkdir -p build
-          godot --headless --export-debug "Android" build/bermuda_archive_3d.apk
+          KEYSTORE_PATH="$RUNNER_TEMP/debug.keystore"
+          keytool -genkeypair -v -keystore "$KEYSTORE_PATH" \
+            -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: bermuda-archive-3d-apk
-          path: build/bermuda_archive_3d.apk
+          python3 - <<'EOF'
+          from pathlib import Path
+          import os
+          p = Path("export_presets.cfg")
+          text = p.read_text(encoding="utf-8")
+          ks = os.environ["RUNNER_TEMP"] + "/debug.keystore"
+          lines = [l for l in text.splitlines() if not l.startswith("keystore/debug")]
+          out = []
+          inserted = False
+          for l in lines:
+              out.append(l)
+              if l.strip() == "[preset.0.options]" and not inserted:
+                  out.append(f'keystore/debug="{ks}"')
+                  out.append('keystore/debug_user="androiddebugkey"')
+                  out.append('keystore/debug_password="android"')
+                  inserted = True
+          p.write_text("\n".join(out) + "\n", encoding="utf-8")
+          EOF
+
+          godot --headless --export-debug "Android" build/bermuda_archive_3d.apk
