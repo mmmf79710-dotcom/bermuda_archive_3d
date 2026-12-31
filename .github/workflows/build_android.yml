@@ -26,14 +26,11 @@ jobs:
           wget -q "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -O /tmp/cmdline-tools.zip
           unzip -q /tmp/cmdline-tools.zip -d "$SDK_ROOT/cmdline-tools"
           mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
-
           export ANDROID_SDK_ROOT="$SDK_ROOT"
           export ANDROID_HOME="$SDK_ROOT"
           export PATH="$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools:$PATH"
-
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-
           echo "ANDROID_HOME=$SDK_ROOT" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> $GITHUB_ENV
           echo "$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools" >> $GITHUB_PATH
@@ -46,12 +43,10 @@ jobs:
           unzip -q "Godot_v${GODOT_VER}_linux.x86_64.zip"
           mv "Godot_v${GODOT_VER}_linux.x86_64" /usr/local/bin/godot
           chmod +x /usr/local/bin/godot
-
           TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
           mkdir -p "$TEMPLATE_DIR" /tmp/templates
           wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_export_templates.tpz"
           unzip -q "Godot_v${GODOT_VER}_export_templates.tpz" -d /tmp/templates
-
           FOUND_DIR=$(find /tmp/templates -name "android_debug.apk" -exec dirname {} \; | head -n 1)
           echo "Found templates at: $FOUND_DIR"
           cp -r "$FOUND_DIR"/* "$TEMPLATE_DIR"/
@@ -60,17 +55,7 @@ jobs:
       - name: Create minimal export_presets.cfg if missing
         run: |
           if [ ! -f export_presets.cfg ]; then
-            cat << 'EOF' > export_presets.cfg
-          [preset.0]
-          name="Android"
-          platform="Android"
-          runnable=true
-          export_path="build/bermuda_archive_3d.apk"
-          [preset.0.options]
-          package/unique_name="org.bermuda.archive3d"
-          architectures/arm64-v8a=true
-          architectures/armeabi-v7a=false
-          EOF
+            printf '%s\n' '[preset.0]' 'name="Android"' 'platform="Android"' 'runnable=true' 'dedicated_server=false' 'custom_features=""' 'export_filter="all_resources"' 'include_filter=""' 'exclude_filter=""' 'export_path="build/bermuda_archive_3d.apk"' 'encryption_include_filters=""' 'encryption_exclude_filters=""' 'encrypt_pck=false' 'encrypt_directory=false' '[preset.0.options]' 'custom_template/debug=""' 'custom_template/release=""' 'debug/export_console_wrapper_exec_path=""' 'architectures/armeabi-v7a=false' 'architectures/arm64-v8a=true' 'architectures/x86_64=false' 'architectures/x86=false' 'codesign/entitlements/app_sandbox/enabled=false' 'package/unique_name="org.bermuda.archive3d"' 'package/name="Bermuda Archive 3D"' 'version/code=1' 'version/name="1.0"' 'gradle/export_format_aab=false' > export_presets.cfg
           fi
 
       - name: Export APK
